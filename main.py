@@ -1,3 +1,7 @@
+from typing import List
+
+from pydantic import BaseModel, Field
+
 import os
 
 from dotenv import load_dotenv
@@ -11,6 +15,18 @@ from langchain_openai import ChatOpenAI
 from tavily import TavilyClient, tavily
 
 tavily = TavilyClient(api_key=os.environ["TAVILY_API_KEY"])
+
+class Source(BaseModel):
+    """ Schema for a source used by agents. """
+
+    url: str = Field(description="The URL of the source.")
+
+class AgentResponse(BaseModel):
+    """ Schema for the agent response with answer and sources. """
+
+    answer: str = Field(description="The answer to the question.")
+    sources: List[Source] = Field(default_factory=list, description="The sources used to generate the answer.")
+  
 
 @tool
 def search(query: str) -> str:
@@ -30,7 +46,7 @@ llm = ChatOpenAI(
         api_key=os.environ["OPENROUTER_API_KEY"],
     )
 tools = [search]
-agent = create_agent(model=llm, tools=tools)
+agent = create_agent(model=llm, tools=tools,response_format=AgentResponse)
 
 def main():
     print("Hello from langchain-course!")
